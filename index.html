@@ -1,0 +1,1191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>School Enrollment System</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@400;500;600&family=DM+Mono:wght@400;500&display=swap');
+
+  :root {
+    --navy: #1A2744;
+    --sky: #3B82F6;
+    --sky-light: #EFF6FF;
+    --gold: #F59E0B;
+    --gold-light: #FFFBEB;
+    --green: #10B981;
+    --green-light: #ECFDF5;
+    --red: #EF4444;
+    --red-light: #FEF2F2;
+    --gray-100: #F8FAFC;
+    --gray-200: #E2E8F0;
+    --gray-400: #94A3B8;
+    --gray-600: #475569;
+    --gray-800: #1E293B;
+    --white: #FFFFFF;
+    --shadow: 0 1px 3px rgba(0,0,0,.08), 0 4px 16px rgba(0,0,0,.06);
+    --shadow-lg: 0 8px 32px rgba(0,0,0,.12);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--gray-100);
+    color: var(--gray-800);
+    min-height: 100vh;
+  }
+
+  /* ── HEADER ── */
+  header {
+    background: var(--navy);
+    padding: 0 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 64px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 2px 12px rgba(0,0,0,.2);
+  }
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .logo-icon {
+    width: 36px; height: 36px;
+    background: var(--gold);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+  }
+  .logo-text {
+    font-family: 'DM Serif Display', serif;
+    color: var(--white);
+    font-size: 18px;
+    line-height: 1.1;
+  }
+  .logo-sub { color: var(--gray-400); font-size: 11px; font-family: 'DM Sans', sans-serif; font-weight: 400; letter-spacing: .5px; text-transform: uppercase; }
+  .header-right { display: flex; align-items: center; gap: 16px; }
+  .school-year {
+    background: rgba(255,255,255,.1);
+    color: var(--white);
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-family: 'DM Mono', monospace;
+  }
+
+  /* ── LAYOUT ── */
+  .container { max-width: 1200px; margin: 0 auto; padding: 32px 24px; }
+
+  /* ── STATS ROW ── */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 32px;
+  }
+  .stat-card {
+    background: var(--white);
+    border-radius: 12px;
+    padding: 20px 24px;
+    box-shadow: var(--shadow);
+    border-top: 3px solid transparent;
+  }
+  .stat-card.total   { border-color: var(--sky); }
+  .stat-card.male    { border-color: var(--navy); }
+  .stat-card.female  { border-color: var(--gold); }
+  .stat-card.new     { border-color: var(--green); }
+  .stat-label { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .6px; color: var(--gray-400); margin-bottom: 8px; }
+  .stat-value { font-family: 'DM Serif Display', serif; font-size: 36px; color: var(--navy); line-height: 1; }
+  .stat-sub { font-size: 12px; color: var(--gray-400); margin-top: 4px; }
+
+  /* ── MAIN PANELS ── */
+  .panels { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-bottom: 32px; }
+
+  .panel {
+    background: var(--white);
+    border-radius: 12px;
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+  .panel-header {
+    padding: 18px 24px 16px;
+    border-bottom: 1px solid var(--gray-200);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .panel-title { font-weight: 600; font-size: 15px; color: var(--navy); }
+  .panel-body { padding: 24px; }
+
+  /* ── FORM ── */
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .form-group { display: flex; flex-direction: column; gap: 5px; }
+  .form-group.full { grid-column: 1 / -1; }
+  label { font-size: 12px; font-weight: 600; color: var(--gray-600); text-transform: uppercase; letter-spacing: .4px; }
+  input, select {
+    height: 38px;
+    border: 1.5px solid var(--gray-200);
+    border-radius: 8px;
+    padding: 0 12px;
+    font-size: 14px;
+    font-family: 'DM Sans', sans-serif;
+    color: var(--gray-800);
+    background: var(--white);
+    transition: border-color .15s;
+    outline: none;
+  }
+  input:focus, select:focus { border-color: var(--sky); box-shadow: 0 0 0 3px rgba(59,130,246,.1); }
+  input::placeholder { color: var(--gray-400); }
+  .btn {
+    height: 40px;
+    padding: 0 20px;
+    border: none;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    font-family: 'DM Sans', sans-serif;
+    cursor: pointer;
+    transition: all .15s;
+  }
+  .btn-primary { background: var(--navy); color: var(--white); }
+  .btn-primary:hover { background: #243460; }
+  .btn-success { background: var(--green); color: var(--white); }
+  .btn-success:hover { background: #059669; }
+  .btn-danger { background: var(--red); color: var(--white); font-size: 12px; padding: 0 12px; height: 30px; border-radius: 6px; }
+  .btn-warning { background: var(--gold); color: var(--white); font-size: 12px; padding: 0 12px; height: 30px; border-radius: 6px; }
+  .form-actions { grid-column: 1 / -1; display: flex; gap: 10px; margin-top: 6px; }
+
+  /* ── BY-GRADE CHART ── */
+  .grade-bars { display: flex; flex-direction: column; gap: 12px; }
+  .grade-row { display: flex; align-items: center; gap: 12px; }
+  .grade-label { font-family: 'DM Mono', monospace; font-size: 12px; color: var(--gray-600); width: 56px; flex-shrink: 0; }
+  .grade-bar-wrap { flex: 1; background: var(--gray-200); border-radius: 4px; height: 20px; overflow: hidden; }
+  .grade-bar { height: 100%; border-radius: 4px; transition: width .4s ease; background: var(--sky); display: flex; align-items: center; justify-content: flex-end; padding-right: 6px; }
+  .grade-bar span { font-size: 11px; font-weight: 600; color: var(--white); font-family: 'DM Mono', monospace; }
+  .grade-total { font-family: 'DM Mono', monospace; font-size: 12px; color: var(--gray-600); width: 28px; text-align: right; flex-shrink: 0; }
+
+  /* ── TABLE ── */
+  .table-panel {
+    background: var(--white);
+    border-radius: 12px;
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+  .table-controls {
+    padding: 16px 24px;
+    border-bottom: 1px solid var(--gray-200);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .search-box {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--gray-100);
+    border: 1.5px solid var(--gray-200);
+    border-radius: 8px;
+    padding: 0 12px;
+    height: 36px;
+    flex: 1;
+    max-width: 280px;
+  }
+  .search-box input {
+    border: none; background: transparent; height: 100%; padding: 0;
+    font-size: 13px;
+  }
+  .search-box input:focus { box-shadow: none; }
+  .search-icon { color: var(--gray-400); font-size: 14px; }
+  .filter-select { height: 36px; font-size: 13px; border-radius: 8px; min-width: 120px; }
+
+  table { width: 100%; border-collapse: collapse; }
+  thead tr { background: var(--navy); }
+  thead th { padding: 12px 16px; text-align: left; font-size: 11px; font-weight: 600; color: rgba(255,255,255,.7); text-transform: uppercase; letter-spacing: .5px; white-space: nowrap; }
+  tbody tr { border-bottom: 1px solid var(--gray-200); transition: background .1s; }
+  tbody tr:hover { background: var(--sky-light); }
+  tbody tr:last-child { border-bottom: none; }
+  td { padding: 11px 16px; font-size: 13px; vertical-align: middle; }
+  .td-name { font-weight: 600; color: var(--navy); }
+  .td-lrn { font-family: 'DM Mono', monospace; font-size: 12px; color: var(--gray-400); }
+
+  .badge {
+    display: inline-block;
+    padding: 2px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .badge-m { background: #EEF2FF; color: #4338CA; }
+  .badge-f { background: var(--gold-light); color: #92400E; }
+  .badge-new { background: var(--green-light); color: #065F46; }
+  .badge-old { background: var(--gray-100); color: var(--gray-600); }
+  .badge-transferee { background: #FDF4FF; color: #7E22CE; }
+
+  .action-btns { display: flex; gap: 6px; }
+  .empty-state { text-align: center; padding: 48px; color: var(--gray-400); }
+  .empty-icon { font-size: 36px; margin-bottom: 8px; }
+  .empty-text { font-size: 14px; }
+
+  .toast {
+    position: fixed;
+    bottom: 24px; right: 24px;
+    background: var(--navy);
+    color: var(--white);
+    padding: 12px 20px;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 500;
+    box-shadow: var(--shadow-lg);
+    transform: translateY(80px);
+    opacity: 0;
+    transition: all .3s ease;
+    z-index: 999;
+  }
+  .toast.show { transform: translateY(0); opacity: 1; }
+  .toast.success { border-left: 4px solid var(--green); }
+  .toast.error { border-left: 4px solid var(--red); }
+
+  .modal-overlay {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,.4);
+    z-index: 200;
+    align-items: center;
+    justify-content: center;
+  }
+  .modal-overlay.show { display: flex; }
+  .modal {
+    background: var(--white);
+    border-radius: 16px;
+    padding: 32px;
+    width: 480px;
+    max-width: 92vw;
+    box-shadow: var(--shadow-lg);
+  }
+  .modal-title { font-family: 'DM Serif Display', serif; font-size: 22px; color: var(--navy); margin-bottom: 20px; }
+  .modal-actions { display: flex; gap: 10px; margin-top: 20px; justify-content: flex-end; }
+  .btn-ghost { background: var(--gray-100); color: var(--gray-600); }
+  .btn-ghost:hover { background: var(--gray-200); }
+
+  .btn-import { background: #7C3AED; color: var(--white); }
+  .btn-import:hover { background: #6D28D9; }
+  .btn-template { background: transparent; color: #7C3AED; border: 1.5px solid #7C3AED; height: 40px; padding: 0 16px; border-radius: 8px; font-size: 13px; font-weight: 600; font-family: 'DM Sans', sans-serif; cursor: pointer; transition: all .15s; }
+  .btn-template:hover { background: #F5F3FF; }
+
+  /* ── IMPORT MODAL ── */
+  .drop-zone {
+    border: 2px dashed var(--gray-200);
+    border-radius: 12px;
+    padding: 40px 24px;
+    text-align: center;
+    cursor: pointer;
+    transition: all .2s;
+    background: var(--gray-100);
+  }
+  .drop-zone:hover, .drop-zone.dragover { border-color: #7C3AED; background: #F5F3FF; }
+  .drop-icon { font-size: 40px; margin-bottom: 12px; }
+  .drop-title { font-weight: 600; font-size: 15px; color: var(--navy); margin-bottom: 4px; }
+  .drop-sub { font-size: 13px; color: var(--gray-400); }
+  .drop-sub span { color: #7C3AED; font-weight: 600; cursor: pointer; }
+  #excelFileInput { display: none; }
+
+  .import-preview {
+    margin-top: 16px;
+    border: 1px solid var(--gray-200);
+    border-radius: 10px;
+    overflow: hidden;
+    display: none;
+  }
+  .import-preview-header {
+    background: var(--navy);
+    color: var(--white);
+    padding: 10px 16px;
+    font-size: 13px;
+    font-weight: 600;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .import-preview-body { max-height: 260px; overflow-y: auto; }
+  .import-preview table { width: 100%; }
+  .import-preview thead th { background: #F1F5F9; padding: 8px 12px; font-size: 11px; color: var(--gray-600); text-transform: uppercase; letter-spacing: .4px; font-weight: 600; border-bottom: 1px solid var(--gray-200); }
+  .import-preview tbody td { padding: 8px 12px; font-size: 12px; border-bottom: 1px solid var(--gray-200); }
+  .import-preview tbody tr:last-child td { border-bottom: none; }
+  .import-preview tbody tr:hover { background: var(--sky-light); }
+
+  .col-map { margin-top: 16px; display: none; }
+  .col-map-title { font-size: 13px; font-weight: 600; color: var(--navy); margin-bottom: 10px; }
+  .col-map-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .col-map-row { display: flex; align-items: center; gap: 8px; }
+  .col-map-label { font-size: 12px; color: var(--gray-600); font-weight: 500; width: 90px; flex-shrink: 0; }
+  .col-map-select { flex: 1; height: 32px; font-size: 12px; border-radius: 6px; }
+
+  .import-result { margin-top: 12px; padding: 12px 16px; border-radius: 8px; font-size: 13px; display: none; }
+  .import-result.ok { background: var(--green-light); color: #065F46; }
+  .import-result.warn { background: var(--gold-light); color: #92400E; }
+  .import-result.err { background: var(--red-light); color: #991B1B; }
+
+  .import-modal { width: 680px; max-width: 95vw; max-height: 90vh; overflow-y: auto; }
+
+  @media (max-width: 768px) {
+    .stats-grid { grid-template-columns: 1fr 1fr; }
+    .panels { grid-template-columns: 1fr; }
+    .form-grid { grid-template-columns: 1fr; }
+    header { padding: 0 16px; }
+    .container { padding: 20px 16px; }
+  }
+  @media (max-width: 480px) {
+    .stats-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">🎓</div>
+    <div>
+      <div class="logo-text">Learner Enrollment System</div>
+      <div class="logo-sub">Department of Education · Philippines</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="school-year" id="currentSY" onclick="editSchoolYear()" title="Click to change school year" style="cursor:pointer;">✏️ SY <span id="syText">2026–2027</span></div>
+  </div>
+</header>
+
+<div class="container">
+
+  <!-- STATS -->
+  <div class="stats-grid">
+    <div class="stat-card total">
+      <div class="stat-label">Total Enrolled</div>
+      <div class="stat-value" id="statTotal">0</div>
+      <div class="stat-sub">All grade levels</div>
+    </div>
+    <div class="stat-card male">
+      <div class="stat-label">Male</div>
+      <div class="stat-value" id="statMale">0</div>
+      <div class="stat-sub" id="statMalePct">—</div>
+    </div>
+    <div class="stat-card female">
+      <div class="stat-label">Female</div>
+      <div class="stat-value" id="statFemale">0</div>
+      <div class="stat-sub" id="statFemalePct">—</div>
+    </div>
+    <div class="stat-card new">
+      <div class="stat-label">New Enrollees</div>
+      <div class="stat-value" id="statNew">0</div>
+      <div class="stat-sub" id="statNewPct">—</div>
+    </div>
+  </div>
+
+  <!-- FORM + CHART -->
+  <div class="panels">
+
+    <!-- ENROLL FORM -->
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title" id="formTitle">➕ Enroll a Learner</div>
+      </div>
+      <div class="panel-body">
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Last Name</label>
+            <input type="text" id="fLastName" placeholder="Dela Cruz">
+          </div>
+          <div class="form-group">
+            <label>First Name</label>
+            <input type="text" id="fFirstName" placeholder="Juan">
+          </div>
+          <div class="form-group">
+            <label>Middle Name</label>
+            <input type="text" id="fMiddleName" placeholder="Santos">
+          </div>
+          <div class="form-group">
+            <label>LRN</label>
+            <input type="text" id="fLRN" placeholder="12-digit LRN" maxlength="12">
+          </div>
+          <div class="form-group">
+            <label>Grade Level</label>
+            <select id="fGrade">
+              <option value="">— Select —</option>
+              <option>Grade 1</option><option>Grade 2</option><option>Grade 3</option>
+              <option>Grade 4</option><option>Grade 5</option><option>Grade 6</option>
+              <option>Grade 7</option><option>Grade 8</option><option>Grade 9</option>
+              <option>Grade 10</option><option>Grade 11</option><option>Grade 12</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Section</label>
+            <input type="text" id="fSection" placeholder="Section / Strand">
+          </div>
+          <div class="form-group">
+            <label>Sex</label>
+            <select id="fSex">
+              <option value="">— Select —</option>
+              <option>Male</option>
+              <option>Female</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Enrollment Type</label>
+            <select id="fType">
+              <option value="">— Select —</option>
+              <option>New Enrollee</option>
+              <option>Old Enrollee</option>
+              <option>Transferee</option>
+            </select>
+          </div>
+          <div class="form-group full">
+            <label>Date of Birth</label>
+            <input type="date" id="fDOB">
+          </div>
+          <div class="form-group full">
+            <label>Address</label>
+            <input type="text" id="fAddress" placeholder="Barangay, Municipality, Province">
+          </div>
+          <div class="form-group full">
+            <label>Guardian Name</label>
+            <input type="text" id="fGuardian" placeholder="Parent / Guardian full name">
+          </div>
+          <div class="form-actions">
+            <button class="btn btn-primary" onclick="saveRecord()">Save Record</button>
+            <button class="btn btn-ghost" onclick="resetForm()">Clear</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- GRADE DISTRIBUTION -->
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">📊 Enrollment by Grade Level</div>
+      </div>
+      <div class="panel-body">
+        <div class="grade-bars" id="gradeBars">
+          <div style="text-align:center;color:var(--gray-400);padding:40px 0;font-size:14px;">No data yet — enroll learners to see the chart.</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- TABLE -->
+  <div class="table-panel">
+    <div class="table-controls">
+      <div style="font-weight:600;font-size:15px;color:var(--navy);">📋 Learner Records</div>
+      <div style="display:flex;gap:10px;flex:1;justify-content:flex-end;flex-wrap:wrap;align-items:center;">
+        <div class="search-box">
+          <span class="search-icon">🔍</span>
+          <input type="text" id="searchInput" placeholder="Search name or LRN…" oninput="renderTable()">
+        </div>
+        <select class="filter-select" id="filterGrade" onchange="onGradeFilterChange()">
+          <option value="">All Grades</option>
+          <option>Grade 1</option><option>Grade 2</option><option>Grade 3</option>
+          <option>Grade 4</option><option>Grade 5</option><option>Grade 6</option>
+          <option>Grade 7</option><option>Grade 8</option><option>Grade 9</option>
+          <option>Grade 10</option><option>Grade 11</option><option>Grade 12</option>
+        </select>
+        <select class="filter-select" id="filterSection" onchange="renderTable()">
+          <option value="">All Sections</option>
+        </select>
+        <select class="filter-select" id="filterSex" onchange="renderTable()">
+          <option value="">All Sexes</option>
+          <option>Male</option><option>Female</option>
+        </select>
+        <button class="btn btn-success" onclick="exportCSV()">⬇ Export CSV</button>
+        <button class="btn btn-import" onclick="openImportModal()">📂 Import Excel</button>
+        <button class="btn btn-danger" style="height:40px;padding:0 16px;font-size:13px;" onclick="clearAllRecords()">🗑 Clear All</button>
+      </div>
+    </div>
+    <!-- FILTER SUMMARY BAR -->
+    <div id="filterSummary" style="display:none; padding:12px 24px; background:var(--sky-light); border-bottom:1px solid var(--gray-200); display:none;">
+      <div style="display:flex;flex-wrap:wrap;gap:16px;align-items:center;">
+        <div style="font-size:13px;font-weight:600;color:var(--navy);">📊 Filter Summary</div>
+        <div id="summaryItems" style="display:flex;flex-wrap:wrap;gap:10px;flex:1;"></div>
+        <button onclick="clearFilters()" style="background:none;border:1px solid var(--sky);color:var(--sky);border-radius:6px;padding:3px 10px;font-size:12px;font-weight:600;cursor:pointer;">✕ Clear Filters</button>
+      </div>
+    </div>
+    <div style="overflow-x:auto;">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>LRN</th>
+            <th>Name</th>
+            <th>Grade</th>
+            <th>Section</th>
+            <th>Sex</th>
+            <th>Type</th>
+            <th>Date of Birth</th>
+            <th>Guardian</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+      <div id="emptyState" class="empty-state" style="display:none;">
+        <div class="empty-icon">📭</div>
+        <div class="empty-text">No learners enrolled yet.<br>Use the form above to add records.</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- EDIT MODAL -->
+<div class="modal-overlay" id="editModal">
+  <div class="modal">
+    <div class="modal-title">✏️ Edit Learner Record</div>
+    <div class="form-grid">
+      <div class="form-group"><label>Last Name</label><input type="text" id="eLastName"></div>
+      <div class="form-group"><label>First Name</label><input type="text" id="eFirstName"></div>
+      <div class="form-group"><label>Middle Name</label><input type="text" id="eMiddleName"></div>
+      <div class="form-group"><label>LRN</label><input type="text" id="eLRN" maxlength="12"></div>
+      <div class="form-group"><label>Grade Level</label>
+        <select id="eGrade">
+          <option>Grade 1</option><option>Grade 2</option><option>Grade 3</option>
+          <option>Grade 4</option><option>Grade 5</option><option>Grade 6</option>
+          <option>Grade 7</option><option>Grade 8</option><option>Grade 9</option>
+          <option>Grade 10</option><option>Grade 11</option><option>Grade 12</option>
+        </select>
+      </div>
+      <div class="form-group"><label>Section</label><input type="text" id="eSection"></div>
+      <div class="form-group"><label>Sex</label>
+        <select id="eSex"><option>Male</option><option>Female</option></select>
+      </div>
+      <div class="form-group"><label>Enrollment Type</label>
+        <select id="eType"><option>New Enrollee</option><option>Old Enrollee</option><option>Transferee</option></select>
+      </div>
+      <div class="form-group full"><label>Date of Birth</label><input type="date" id="eDOB"></div>
+      <div class="form-group full"><label>Address</label><input type="text" id="eAddress"></div>
+      <div class="form-group full"><label>Guardian Name</label><input type="text" id="eGuardian"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="updateRecord()">Update</button>
+    </div>
+  </div>
+</div>
+
+<!-- SCHOOL YEAR MODAL -->
+<div class="modal-overlay" id="syModal">
+  <div class="modal" style="width:340px;">
+    <div class="modal-title">📅 Change School Year</div>
+    <div class="form-group" style="margin-bottom:4px;">
+      <label>School Year</label>
+      <select id="syFrom" style="margin-bottom:8px;">
+        <option>2023</option><option>2024</option><option>2025</option>
+        <option selected>2026</option><option>2027</option><option>2028</option>
+        <option>2029</option><option>2030</option>
+      </select>
+      <select id="syTo">
+        <option>2024</option><option>2025</option><option>2026</option>
+        <option selected>2027</option><option>2028</option><option>2029</option>
+        <option>2030</option><option>2031</option>
+      </select>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="document.getElementById('syModal').classList.remove('show')">Cancel</button>
+      <button class="btn btn-primary" onclick="applySchoolYear()">Apply</button>
+    </div>
+  </div>
+</div>
+
+<!-- IMPORT MODAL -->
+<div class="modal-overlay" id="importModal">
+  <div class="modal import-modal">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
+      <div class="modal-title" style="margin-bottom:0;">📂 Import from Excel</div>
+      <button class="btn-template" onclick="downloadTemplate()">⬇ Download Template</button>
+    </div>
+    <p style="font-size:13px;color:var(--gray-400);margin-bottom:16px;">Upload an <strong>.xlsx</strong> or <strong>.xls</strong> file. Map your columns to the fields below after uploading.</p>
+
+    <div class="drop-zone" id="dropZone" onclick="document.getElementById('excelFileInput').click()">
+      <div class="drop-icon">📊</div>
+      <div class="drop-title">Drop your Excel file here</div>
+      <div class="drop-sub">or <span>browse to upload</span> — .xlsx / .xls supported</div>
+    </div>
+    <input type="file" id="excelFileInput" accept=".xlsx,.xls" onchange="handleExcelFile(this.files[0])">
+
+    <!-- COLUMN MAPPING -->
+    <div class="col-map" id="colMap">
+      <div class="col-map-title">🗂 Map your Excel columns to enrollment fields</div>
+      <div class="col-map-grid" id="colMapGrid"></div>
+    </div>
+
+    <!-- PREVIEW TABLE -->
+    <div class="import-preview" id="importPreview">
+      <div class="import-preview-header">
+        <span id="previewLabel">Preview</span>
+        <span id="previewCount" style="font-size:12px;opacity:.7;"></span>
+      </div>
+      <div class="import-preview-body" id="previewBody"></div>
+    </div>
+
+    <div class="import-result" id="importResult"></div>
+
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeImportModal()">Cancel</button>
+      <button class="btn btn-import" id="importConfirmBtn" style="display:none" onclick="confirmImport()">✅ Import Records</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  const GRADES = ['Grade 1','Grade 2','Grade 3','Grade 4','Grade 5','Grade 6',
+                  'Grade 7','Grade 8','Grade 9','Grade 10','Grade 11','Grade 12'];
+  const GRADE_COLORS = ['#3B82F6','#6366F1','#8B5CF6','#EC4899','#F59E0B','#10B981',
+                        '#14B8A6','#0EA5E9','#F97316','#EF4444','#84CC16','#A855F7'];
+
+  let records = JSON.parse(localStorage.getItem('enrollmentRecords') || '[]');
+  let editId = null;
+
+  function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2); }
+
+  function showToast(msg, type='success') {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.className = `toast ${type} show`;
+    setTimeout(() => t.className = 'toast', 2800);
+  }
+
+  function saveRecord() {
+    const ln = document.getElementById('fLastName').value.trim();
+    const fn = document.getElementById('fFirstName').value.trim();
+    const mn = document.getElementById('fMiddleName').value.trim();
+    const lrn = document.getElementById('fLRN').value.trim();
+    const grade = document.getElementById('fGrade').value;
+    const section = document.getElementById('fSection').value.trim();
+    const sex = document.getElementById('fSex').value;
+    const type = document.getElementById('fType').value;
+    const dob = document.getElementById('fDOB').value;
+    const address = document.getElementById('fAddress').value.trim();
+    const guardian = document.getElementById('fGuardian').value.trim();
+
+    if (!ln || !fn || !grade || !sex || !type) {
+      showToast('Please fill in required fields (Name, Grade, Sex, Type).', 'error'); return;
+    }
+
+    const rec = { id: uid(), ln, fn, mn, lrn, grade, section, sex, type, dob, address, guardian };
+    records.push(rec);
+    persist();
+    resetForm();
+    showToast(`${fn} ${ln} enrolled successfully!`);
+  }
+
+  function resetForm() {
+    ['fLastName','fFirstName','fMiddleName','fLRN','fSection','fDOB','fAddress','fGuardian']
+      .forEach(id => document.getElementById(id).value = '');
+    ['fGrade','fSex','fType'].forEach(id => document.getElementById(id).value = '');
+    document.getElementById('formTitle').textContent = '➕ Enroll a Learner';
+  }
+
+  function deleteRecord(id) {
+    if (!confirm('Delete this learner record?')) return;
+    records = records.filter(r => r.id !== id);
+    persist();
+    showToast('Record deleted.', 'error');
+  }
+
+  function openEdit(id) {
+    editId = id;
+    const r = records.find(x => x.id === id);
+    if (!r) return;
+    document.getElementById('eLastName').value = r.ln;
+    document.getElementById('eFirstName').value = r.fn;
+    document.getElementById('eMiddleName').value = r.mn;
+    document.getElementById('eLRN').value = r.lrn;
+    document.getElementById('eGrade').value = r.grade;
+    document.getElementById('eSection').value = r.section;
+    document.getElementById('eSex').value = r.sex;
+    document.getElementById('eType').value = r.type;
+    document.getElementById('eDOB').value = r.dob;
+    document.getElementById('eAddress').value = r.address;
+    document.getElementById('eGuardian').value = r.guardian;
+    document.getElementById('editModal').classList.add('show');
+  }
+
+  function updateRecord() {
+    const r = records.find(x => x.id === editId);
+    if (!r) return;
+    r.ln = document.getElementById('eLastName').value.trim();
+    r.fn = document.getElementById('eFirstName').value.trim();
+    r.mn = document.getElementById('eMiddleName').value.trim();
+    r.lrn = document.getElementById('eLRN').value.trim();
+    r.grade = document.getElementById('eGrade').value;
+    r.section = document.getElementById('eSection').value.trim();
+    r.sex = document.getElementById('eSex').value;
+    r.type = document.getElementById('eType').value;
+    r.dob = document.getElementById('eDOB').value;
+    r.address = document.getElementById('eAddress').value.trim();
+    r.guardian = document.getElementById('eGuardian').value.trim();
+    persist();
+    closeModal();
+    showToast('Record updated!');
+  }
+
+  function closeModal() {
+    document.getElementById('editModal').classList.remove('show');
+    editId = null;
+  }
+
+  function persist() {
+    localStorage.setItem('enrollmentRecords', JSON.stringify(records));
+    renderAll();
+  }
+
+  function renderAll() {
+    renderStats();
+    renderChart();
+    renderTable();
+  }
+
+  function renderStats() {
+    const total = records.length;
+    const male = records.filter(r => r.sex === 'Male').length;
+    const female = records.filter(r => r.sex === 'Female').length;
+    const newE = records.filter(r => r.type === 'New Enrollee').length;
+    document.getElementById('statTotal').textContent = total;
+    document.getElementById('statMale').textContent = male;
+    document.getElementById('statFemale').textContent = female;
+    document.getElementById('statNew').textContent = newE;
+    document.getElementById('statMalePct').textContent = total ? `${Math.round(male/total*100)}% of total` : '—';
+    document.getElementById('statFemalePct').textContent = total ? `${Math.round(female/total*100)}% of total` : '—';
+    document.getElementById('statNewPct').textContent = total ? `${Math.round(newE/total*100)}% of total` : '—';
+  }
+
+  function renderChart() {
+    const container = document.getElementById('gradeBars');
+    const gradeCounts = {};
+    GRADES.forEach(g => gradeCounts[g] = 0);
+    records.forEach(r => { if (gradeCounts[r.grade] !== undefined) gradeCounts[r.grade]++; });
+
+    const active = GRADES.filter(g => gradeCounts[g] > 0);
+    if (active.length === 0) {
+      container.innerHTML = '<div style="text-align:center;color:var(--gray-400);padding:40px 0;font-size:14px;">No data yet — enroll learners to see the chart.</div>';
+      return;
+    }
+
+    const max = Math.max(...Object.values(gradeCounts), 1);
+    container.innerHTML = GRADES.map((g, i) => {
+      const count = gradeCounts[g];
+      const pct = Math.round(count / max * 100);
+      return `<div class="grade-row">
+        <div class="grade-label">${g.replace('Grade ', 'G')}</div>
+        <div class="grade-bar-wrap">
+          <div class="grade-bar" style="width:${pct}%;background:${GRADE_COLORS[i]}">
+            ${count > 0 ? `<span>${count}</span>` : ''}
+          </div>
+        </div>
+        <div class="grade-total">${count}</div>
+      </div>`;
+    }).join('');
+  }
+
+  function onGradeFilterChange() {
+    // Repopulate section dropdown based on selected grade
+    const fg = document.getElementById('filterGrade').value;
+    const secSel = document.getElementById('filterSection');
+    const sections = [...new Set(
+      records
+        .filter(r => !fg || r.grade === fg)
+        .map(r => r.section)
+        .filter(Boolean)
+    )].sort();
+    const prev = secSel.value;
+    secSel.innerHTML = '<option value="">All Sections</option>' +
+      sections.map(s => `<option ${s===prev?'selected':''}>${s}</option>`).join('');
+    renderTable();
+  }
+
+  function clearFilters() {
+    document.getElementById('filterGrade').value = '';
+    document.getElementById('filterSection').innerHTML = '<option value="">All Sections</option>';
+    document.getElementById('filterSex').value = '';
+    document.getElementById('searchInput').value = '';
+    renderTable();
+  }
+
+  function renderTable() {
+    const q = document.getElementById('searchInput').value.toLowerCase();
+    const fg = document.getElementById('filterGrade').value;
+    const fsec = document.getElementById('filterSection').value;
+    const fs = document.getElementById('filterSex').value;
+
+    // Repopulate sections whenever table renders without a grade filter change
+    const secSel = document.getElementById('filterSection');
+    const currentSections = [...new Set(
+      records.filter(r => !fg || r.grade === fg).map(r => r.section).filter(Boolean)
+    )].sort();
+    const prevSec = secSel.value;
+    secSel.innerHTML = '<option value="">All Sections</option>' +
+      currentSections.map(s => `<option ${s===prevSec?'selected':''}>${s}</option>`).join('');
+
+    let filtered = records.filter(r => {
+      const name = `${r.fn} ${r.mn} ${r.ln}`.toLowerCase();
+      const matchQ = !q || name.includes(q) || (r.lrn||'').includes(q);
+      const matchG = !fg || r.grade === fg;
+      const matchSec = !fsec || r.section === fsec;
+      const matchS = !fs || r.sex === fs;
+      return matchQ && matchG && matchSec && matchS;
+    });
+
+    // ── SUMMARY BAR ──
+    const hasFilter = fg || fsec || fs || q;
+    const summaryBar = document.getElementById('filterSummary');
+    const summaryItems = document.getElementById('summaryItems');
+    if (hasFilter && filtered.length > 0) {
+      summaryBar.style.display = 'block';
+      const total = filtered.length;
+      const male = filtered.filter(r => r.sex === 'Male').length;
+      const female = filtered.filter(r => r.sex === 'Female').length;
+      const newE = filtered.filter(r => r.type === 'New Enrollee').length;
+      const old = filtered.filter(r => r.type === 'Old Enrollee').length;
+      const transfer = filtered.filter(r => r.type === 'Transferee').length;
+
+      const chip = (label, val, color) =>
+        `<div style="background:${color}20;border:1px solid ${color}40;border-radius:20px;padding:3px 12px;font-size:12px;font-weight:600;color:${color};">
+          ${label}: <strong>${val}</strong>
+        </div>`;
+
+      let chips = chip('Total', total, '#1A2744');
+      chips += chip('Male', male, '#4338CA');
+      chips += chip('Female', female, '#D97706');
+      chips += chip('New', newE, '#059669');
+      if (old) chips += chip('Old', old, '#475569');
+      if (transfer) chips += chip('Transferee', transfer, '#7C3AED');
+      if (fg) chips += chip('Grade', fg.replace('Grade ','G'), '#3B82F6');
+      if (fsec) chips += chip('Section', fsec, '#0EA5E9');
+
+      summaryItems.innerHTML = chips;
+    } else {
+      summaryBar.style.display = 'none';
+    }
+
+    const tbody = document.getElementById('tableBody');
+    const empty = document.getElementById('emptyState');
+
+    if (filtered.length === 0) {
+      tbody.innerHTML = '';
+      empty.style.display = 'block';
+      return;
+    }
+    empty.style.display = 'none';
+
+    tbody.innerHTML = filtered.map((r, i) => {
+      const name = `${r.ln}, ${r.fn}${r.mn ? ' ' + r.mn[0] + '.' : ''}`;
+      const sexBadge = r.sex === 'Male'
+        ? '<span class="badge badge-m">Male</span>'
+        : '<span class="badge badge-f">Female</span>';
+      const typeBadge = r.type === 'New Enrollee'
+        ? '<span class="badge badge-new">New</span>'
+        : r.type === 'Transferee'
+          ? '<span class="badge badge-transferee">Transfer</span>'
+          : '<span class="badge badge-old">Old</span>';
+      const dob = r.dob ? new Date(r.dob).toLocaleDateString('en-PH', {year:'numeric',month:'short',day:'numeric'}) : '—';
+      return `<tr>
+        <td>${i + 1}</td>
+        <td><span class="td-lrn">${r.lrn || '—'}</span></td>
+        <td><span class="td-name">${name}</span><br><span style="font-size:11px;color:var(--gray-400)">${r.address || ''}</span></td>
+        <td>${r.grade}</td>
+        <td>${r.section || '—'}</td>
+        <td>${sexBadge}</td>
+        <td>${typeBadge}</td>
+        <td>${dob}</td>
+        <td>${r.guardian || '—'}</td>
+        <td><div class="action-btns">
+          <button class="btn btn-warning" onclick="openEdit('${r.id}')">Edit</button>
+          <button class="btn btn-danger" onclick="deleteRecord('${r.id}')">Delete</button>
+        </div></td>
+      </tr>`;
+    }).join('');
+  }
+
+  function exportCSV() {
+    if (records.length === 0) { showToast('No records to export.', 'error'); return; }
+    const headers = ['LRN','Last Name','First Name','Middle Name','Grade','Section','Sex','Type','Date of Birth','Address','Guardian'];
+    const rows = records.map(r => [r.lrn, r.ln, r.fn, r.mn, r.grade, r.section, r.sex, r.type, r.dob, r.address, r.guardian]
+      .map(v => `"${(v||'').replace(/"/g,'""')}"`).join(','));
+    const csv = [headers.join(','), ...rows].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `enrollment_data_${new Date().toISOString().slice(0,10)}.csv`;
+    a.click();
+    showToast('CSV exported successfully!');
+  }
+
+  function clearAllRecords() {
+    if (records.length === 0) { showToast('No records to clear.', 'error'); return; }
+    if (!confirm(`Are you sure you want to delete ALL ${records.length} learner records? This cannot be undone.`)) return;
+    records = [];
+    persist();
+    showToast('All records have been cleared.', 'error');
+  }
+
+  function editSchoolYear() {
+    document.getElementById('syModal').classList.add('show');
+  }
+  function applySchoolYear() {
+    const from = document.getElementById('syFrom').value;
+    const to = document.getElementById('syTo').value;
+    document.getElementById('syText').textContent = `${from}–${to}`;
+    document.getElementById('syModal').classList.remove('show');
+    showToast(`School year updated to SY ${from}–${to}`);
+  }
+  document.getElementById('syModal').addEventListener('click', function(e) {
+    if (e.target === this) this.classList.remove('show');
+  });
+
+  // Close modal on overlay click
+  document.getElementById('editModal').addEventListener('click', function(e) {
+    if (e.target === this) closeModal();
+  });
+  document.getElementById('importModal').addEventListener('click', function(e) {
+    if (e.target === this) closeImportModal();
+  });
+
+  // ── DRAG & DROP ──
+  const dropZone = document.getElementById('dropZone');
+  dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('dragover'); });
+  dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+  dropZone.addEventListener('drop', e => {
+    e.preventDefault(); dropZone.classList.remove('dragover');
+    const file = e.dataTransfer.files[0];
+    if (file) handleExcelFile(file);
+  });
+
+  // ── IMPORT STATE ──
+  let importedRows = [];
+  let excelHeaders = [];
+
+  const FIELD_DEFS = [
+    { key: 'lrn',     label: 'LRN' },
+    { key: 'ln',      label: 'Last Name' },
+    { key: 'fn',      label: 'First Name' },
+    { key: 'mn',      label: 'Middle Name' },
+    { key: 'grade',   label: 'Grade Level' },
+    { key: 'section', label: 'Section' },
+    { key: 'sex',     label: 'Sex' },
+    { key: 'type',    label: 'Enrollment Type' },
+    { key: 'dob',     label: 'Date of Birth' },
+    { key: 'address', label: 'Address' },
+    { key: 'guardian',label: 'Guardian' },
+  ];
+
+  // Smart header matching
+  function guessColumn(headers, field) {
+    const aliases = {
+      lrn:      ['lrn','learner reference','learner id','lrn number'],
+      ln:       ['last name','lastname','surname','family name','apellido'],
+      fn:       ['first name','firstname','given name','name','pangalan'],
+      mn:       ['middle name','middlename','middle'],
+      grade:    ['grade','grade level','year level','gradelevel'],
+      section:  ['section','class','strand','track'],
+      sex:      ['sex','gender'],
+      type:     ['type','enrollment type','enrollee type','status'],
+      dob:      ['date of birth','dob','birthdate','birthday'],
+      address:  ['address','home address','residence'],
+      guardian: ['guardian','parent','guardian name','parent name'],
+    };
+    const keys = (aliases[field.key] || [field.label.toLowerCase()]);
+    return headers.find(h => keys.some(k => h.toLowerCase().includes(k))) || '';
+  }
+
+  function openImportModal() {
+    importedRows = []; excelHeaders = [];
+    document.getElementById('colMap').style.display = 'none';
+    document.getElementById('importPreview').style.display = 'none';
+    document.getElementById('importResult').style.display = 'none';
+    document.getElementById('importConfirmBtn').style.display = 'none';
+    document.getElementById('excelFileInput').value = '';
+    dropZone.innerHTML = `<div class="drop-icon">📊</div><div class="drop-title">Drop your Excel file here</div><div class="drop-sub">or <span>browse to upload</span> — .xlsx / .xls supported</div>`;
+    document.getElementById('importModal').classList.add('show');
+  }
+
+  function closeImportModal() {
+    document.getElementById('importModal').classList.remove('show');
+  }
+
+  function handleExcelFile(file) {
+    if (!file) return;
+    const ext = file.name.split('.').pop().toLowerCase();
+    if (!['xlsx','xls'].includes(ext)) {
+      showToast('Please upload an .xlsx or .xls file.', 'error'); return;
+    }
+    dropZone.innerHTML = `<div class="drop-icon">⏳</div><div class="drop-title">Reading ${file.name}…</div>`;
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      try {
+        const data = new Uint8Array(e.target.result);
+        const wb = XLSX.read(data, { type: 'array', cellDates: true });
+        const ws = wb.Sheets[wb.SheetNames[0]];
+        const json = XLSX.utils.sheet_to_json(ws, { header: 1, raw: false, dateNF: 'yyyy-mm-dd' });
+
+        if (json.length < 2) { showToast('The file appears to be empty.', 'error'); return; }
+        excelHeaders = (json[0] || []).map(String);
+        importedRows = json.slice(1).filter(r => r.some(c => c));
+        dropZone.innerHTML = `<div class="drop-icon">✅</div><div class="drop-title">${file.name}</div><div class="drop-sub">${importedRows.length} rows found across ${excelHeaders.length} columns</div>`;
+        buildColumnMapper();
+        buildPreview();
+        document.getElementById('importResult').style.display = 'none';
+      } catch(err) {
+        showToast('Could not read the file. Make sure it is a valid Excel file.', 'error');
+        console.error(err);
+      }
+    };
+    reader.readAsArrayBuffer(file);
+  }
+
+  function buildColumnMapper() {
+    const grid = document.getElementById('colMapGrid');
+    grid.innerHTML = FIELD_DEFS.map(f => {
+      const guess = guessColumn(excelHeaders, f);
+      const options = ['<option value="">— Skip —</option>',
+        ...excelHeaders.map(h => `<option value="${h}" ${h===guess?'selected':''}>${h}</option>`)
+      ].join('');
+      return `<div class="col-map-row">
+        <div class="col-map-label">${f.label}</div>
+        <select class="col-map-select" id="map_${f.key}" onchange="buildPreview()">${options}</select>
+      </div>`;
+    }).join('');
+    document.getElementById('colMap').style.display = 'block';
+  }
+
+  function getMapping() {
+    const m = {};
+    FIELD_DEFS.forEach(f => {
+      const sel = document.getElementById(`map_${f.key}`);
+      if (sel && sel.value) m[f.key] = sel.value;
+    });
+    return m;
+  }
+
+  function normalizeGrade(v) {
+    if (!v) return '';
+    v = v.toString().trim();
+    const num = v.replace(/[^0-9]/g,'');
+    if (num) return `Grade ${num}`;
+    return v;
+  }
+  function normalizeSex(v) {
+    if (!v) return '';
+    v = v.toString().trim().toLowerCase();
+    if (['m','male','lalaki'].includes(v)) return 'Male';
+    if (['f','female','babae'].includes(v)) return 'Female';
+    return '';
+  }
+  function normalizeType(v) {
+    if (!v) return '';
+    v = v.toString().trim().toLowerCase();
+    if (v.includes('new')) return 'New Enrollee';
+    if (v.includes('transfer')) return 'Transferee';
+    if (v.includes('old') || v.includes('balik')) return 'Old Enrollee';
+    return 'Old Enrollee';
+  }
+  function normalizeDOB(v) {
+    if (!v) return '';
+    const d = new Date(v);
+    if (!isNaN(d)) return d.toISOString().slice(0,10);
+    return v;
+  }
+
+  function rowToRecord(row, mapping) {
+    const get = col => col ? (row[excelHeaders.indexOf(col)] || '') : '';
+    return {
+      id: uid(),
+      lrn:      (get(mapping.lrn) || '').toString().trim(),
+      ln:       (get(mapping.ln) || '').toString().trim(),
+      fn:       (get(mapping.fn) || '').toString().trim(),
+      mn:       (get(mapping.mn) || '').toString().trim(),
+      grade:    normalizeGrade(get(mapping.grade)),
+      section:  (get(mapping.section) || '').toString().trim(),
+      sex:      normalizeSex(get(mapping.sex)),
+      type:     normalizeType(get(mapping.type)),
+      dob:      normalizeDOB(get(mapping.dob)),
+      address:  (get(mapping.address) || '').toString().trim(),
+      guardian: (get(mapping.guardian) || '').toString().trim(),
+    };
+  }
+
+  function buildPreview() {
+    const mapping = getMapping();
+    const preview = importedRows.slice(0, 5).map(r => rowToRecord(r, mapping));
+
+    const body = document.getElementById('previewBody');
+    body.innerHTML = `<table>
+      <thead><tr>
+        <th>Last Name</th><th>First Name</th><th>Grade</th><th>Section</th><th>Sex</th><th>Type</th>
+      </tr></thead>
+      <tbody>${preview.map(r => `<tr>
+        <td>${r.ln || '<em style="color:var(--gray-400)">—</em>'}</td>
+        <td>${r.fn || '<em style="color:var(--gray-400)">—</em>'}</td>
+        <td>${r.grade || '<em style="color:var(--gray-400)">—</em>'}</td>
+        <td>${r.section || '—'}</td>
+        <td>${r.sex || '<span style="color:var(--red)">?</span>'}</td>
+        <td>${r.type || '—'}</td>
+      </tr>`).join('')}</tbody>
+    </table>`;
+    document.getElementById('previewLabel').textContent = `Preview (first ${Math.min(5, importedRows.length)} of ${importedRows.length} rows)`;
+    document.getElementById('previewCount').textContent = `${importedRows.length} total rows`;
+    document.getElementById('importPreview').style.display = 'block';
+    document.getElementById('importConfirmBtn').style.display = 'inline-flex';
+  }
+
+  function confirmImport() {
+    const mapping = getMapping();
+    if (!mapping.ln && !mapping.fn) {
+      showResult('Please map at least the First Name or Last Name column.', 'err'); return;
+    }
+
+    const mapped = importedRows.map(r => rowToRecord(r, mapping));
+    let added = 0, skipped = 0;
+    mapped.forEach(r => {
+      if (!r.fn && !r.ln) { skipped++; return; }
+      records.push(r);
+      added++;
+    });
+
+    persist();
+    closeImportModal();
+    showToast(`✅ ${added} learners imported!${skipped ? ` (${skipped} blank rows skipped)` : ''}`);
+  }
+
+  function showResult(msg, type) {
+    const el = document.getElementById('importResult');
+    el.textContent = msg;
+    el.className = `import-result ${type}`;
+    el.style.display = 'block';
+  }
+
+  function downloadTemplate() {
+    const headers = ['LRN','Last Name','First Name','Middle Name','Grade Level','Section','Sex','Enrollment Type','Date of Birth','Address','Guardian Name'];
+    const sample = [
+      ['123456789012','Dela Cruz','Juan','Santos','Grade 7','Sampaguita','Male','New Enrollee','2012-05-14','Brgy. Mabuhay, Zamboanga City','Maria Dela Cruz'],
+      ['987654321098','Reyes','Ana','Gomez','Grade 10','Narra','Female','Old Enrollee','2009-11-03','Brgy. Sta. Maria, Dipolog City','Roberto Reyes'],
+    ];
+    const ws = XLSX.utils.aoa_to_sheet([headers, ...sample]);
+    ws['!cols'] = headers.map(() => ({ wch: 18 }));
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Enrollment Data');
+    XLSX.writeFile(wb, 'enrollment_template.xlsx');
+    showToast('Template downloaded!');
+  }
+
+  // Init
+  renderAll();
+</script>
+</body>
+</html>
